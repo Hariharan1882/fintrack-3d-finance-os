@@ -1,0 +1,25 @@
+{
+  "appId": "com.fintrack.finance",
+  "appName": "FinTrack",
+  "webDir": "../frontend/dist",
+  "server": {
+    "androidScheme": "http",
+    "cleartext": true
+  },
+  "plugins": {
+    "SplashScreen": {
+      "launchShowDuration": 1800,
+      "backgroundColor": "#050A17",
+      "showSpinner": false,
+      "androidScaleType": "CENTER_CROP"
+    },
+    "StatusBar": {
+      "style": "DARK",
+      "backgroundColor": "#050A17"
+    }
+  },
+  "android": {
+    "backgroundColor": "#050A17",
+    "allowMixedContent": true
+  }
+}

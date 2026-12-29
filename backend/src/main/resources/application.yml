@@ -1,0 +1,61 @@
+server:
+  port: ${BACKEND_PORT:8080}
+  error:
+    include-message: never
+
+spring:
+  application:
+    name: fintrack-backend
+  datasource:
+    url: ${SPRING_DATASOURCE_URL:jdbc:postgresql://localhost:5432/fintrack}
+    username: ${SPRING_DATASOURCE_USERNAME:fintrack_user}
+    password: ${SPRING_DATASOURCE_PASSWORD:fintrack_dev_password}
+    driver-class-name: org.postgresql.Driver
+    hikari:
+      maximum-pool-size: 10
+      minimum-idle: 2
+  jpa:
+    hibernate:
+      ddl-auto: validate
+    open-in-view: false
+    properties:
+      hibernate:
+        format_sql: false
+        jdbc:
+          time_zone: UTC
+  flyway:
+    enabled: true
+    locations: classpath:db/migration
+    baseline-on-migrate: true
+
+app:
+  jwt:
+    # Default is only for local development. Always override JWT_SECRET via environment variable in production.
+    secret: ${JWT_SECRET:ZmludHJhY2stZGV2LWp3dC1zZWNyZXQta2V5LWNoYW5nZS1pbi1wcm9kdWN0aW9uLTIwMjYtc2VjdXJlLWhzMjU2}
+    expiration-ms: ${JWT_EXPIRATION_MS:86400000}
+  cors:
+    allowed-origins: ${CORS_ALLOWED_ORIGINS:http://localhost:5173,http://localhost:4173,http://127.0.0.1:5173,http://localhost,capacitor://localhost,https://localhost}
+  recurring:
+    enabled: true
+    cron: "0 15 * * * *"
+
+springdoc:
+  api-docs:
+    path: /api-docs
+  swagger-ui:
+    path: /swagger-ui.html
+    operations-sorter: method
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info
+  endpoint:
+    health:
+      show-details: never
+
+logging:
+  level:
+    com.fintrack: INFO
+    org.springframework.security: WARN

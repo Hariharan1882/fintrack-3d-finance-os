@@ -1,0 +1,35 @@
+# Environment files
+.env
+.env.local
+.env.*.local
+*.env
+
+# Java / Maven
+backend/target/
+*.class
+*.jar
+*.war
+*.log
+
+# Node / Frontend / Mobile
+node_modules/
+frontend/dist/
+frontend/.vite/
+mobile/node_modules/
+mobile/android/.gradle/
+mobile/android/build/
+mobile/android/app/build/
+mobile/android/app/src/main/assets/public/
+mobile/android/local.properties
+mobile/android/captures/
+*.apk
+*.aab
+*.keystore
+*.jks
+
+# IDE / OS
+.idea/
+.vscode/
+*.iml
+.DS_Store
+Thumbs.db
