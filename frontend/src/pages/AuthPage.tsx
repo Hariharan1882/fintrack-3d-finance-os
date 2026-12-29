@@ -2,10 +2,12 @@ import { useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { useNavigate } from 'react-router-dom';
 import { motion } from 'framer-motion';
-import { Eye, EyeOff, TrendingUp, ShieldCheck, Layers, Sparkles, ArrowRight } from 'lucide-react';
+import { Eye, EyeOff, TrendingUp, ShieldCheck, Layers, Sparkles, ArrowRight, Server, CheckCircle2, AlertCircle } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import { useToast } from '../context/ToastContext';
 import { VaultScene3D } from '../components/VaultScene3D';
+import { Modal } from '../components/Modal';
+import { API_URL_KEY } from '../services/api';
 import { CURRENCIES, extractErrorMessage } from '../utils/format';
 
 interface LoginForm {
@@ -24,9 +26,50 @@ export function AuthPage({ mode: initialMode = 'login' }: { mode?: 'login' | 're
   const [mode, setMode] = useState<'login' | 'register'>(initialMode);
   const [showPwd, setShowPwd] = useState(false);
   const [busy, setBusy] = useState(false);
+  const [serverOpen, setServerOpen] = useState(false);
+  const [apiUrl, setApiUrl] = useState(() => {
+    try { return localStorage.getItem(API_URL_KEY) ?? ''; } catch { return ''; }
+  });
+  const [testingServer, setTestingServer] = useState(false);
+  const [serverStatus, setServerStatus] = useState<{ ok: boolean; text: string } | null>(null);
   const { login, register: signup } = useAuth();
   const toast = useToast();
   const navigate = useNavigate();
+
+  const testServerConnection = async () => {
+    const raw = (apiUrl.trim() || '/api').replace(/\/$/, '');
+    const healthUrl = raw.endsWith('/api') ? `${raw.slice(0, -4)}/actuator/health` : `${raw}/actuator/health`;
+    setTestingServer(true);
+    setServerStatus(null);
+    try {
+      const controller = new AbortController();
+      const timer = setTimeout(() => controller.abort(), 7000);
+      const res = await fetch(healthUrl, { signal: controller.signal });
+      clearTimeout(timer);
+      if (res.ok) {
+        const body = await res.json().catch(() => ({}));
+        setServerStatus({ ok: true, text: `Connected! Server status: ${body.status ?? 'UP'}` });
+      } else {
+        setServerStatus({ ok: false, text: `Server responded with HTTP ${res.status}` });
+      }
+    } catch {
+      setServerStatus({ ok: false, text: 'Could not reach server. Check URL, Wi-Fi, or backend status.' });
+    } finally {
+      setTestingServer(false);
+    }
+  };
+
+  const saveServerUrl = () => {
+    try {
+      const cleaned = apiUrl.trim().replace(/\/$/, '');
+      if (cleaned) localStorage.setItem(API_URL_KEY, cleaned);
+      else localStorage.removeItem(API_URL_KEY);
+      toast.success('Server URL saved.');
+      setServerOpen(false);
+    } catch {
+      toast.error('Failed to save server URL.');
+    }
+  };
 
   const loginForm = useForm<LoginForm>({ defaultValues: { email: '', password: '' } });
   const regForm = useForm<RegisterForm>({
@@ -323,8 +366,75 @@ export function AuthPage({ mode: initialMode = 'login' }: { mode?: 'login' | 're
               </button>
             </form>
           )}
+
+          <div className="mt-5 pt-4 border-t flex items-center justify-between gap-2 text-xs" style={{ borderColor: 'var(--border-subtle)' }}>
+            <span className="truncate" style={{ color: 'var(--text-muted)' }}>
+              {apiUrl.trim() ? `API: ${apiUrl.trim()}` : 'Using default server'}
+            </span>
+            <button
+              type="button"
+              onClick={() => {
+                setServerStatus(null);
+                setServerOpen(true);
+              }}
+              className="inline-flex items-center gap-1.5 font-semibold text-emerald-400 hover:underline cursor-pointer shrink-0"
+            >
+              <Server className="w-3.5 h-3.5" />
+              Server Settings
+            </button>
+          </div>
         </motion.div>
       </div>
+
+      <Modal
+        open={serverOpen}
+        onClose={() => setServerOpen(false)}
+        title="Server Connection"
+        subtitle="On Android APK, enter your laptop LAN IP (e.g. http://192.168.1.5:8080/api) or deployed HTTPS backend URL."
+        maxWidthClass="max-w-md"
+      >
+        <div className="space-y-4">
+          <div>
+            <label htmlFor="auth-api-url" className="ft-label">Backend API Base URL</label>
+            <input
+              id="auth-api-url"
+              type="url"
+              value={apiUrl}
+              onChange={(e) => setApiUrl(e.target.value)}
+              placeholder="http://192.168.1.5:8080/api"
+              autoCapitalize="none"
+              spellCheck={false}
+              className="ft-input"
+            />
+            <p className="text-[11px] mt-1.5" style={{ color: 'var(--text-muted)' }}>
+              Leave empty on desktop web to use the default proxy (<code>/api</code>).
+            </p>
+          </div>
+
+          {serverStatus && (
+            <div
+              role="status"
+              className={`flex items-center gap-2 p-3 rounded-xl border text-xs font-semibold ${
+                serverStatus.ok
+                  ? 'bg-emerald-500/12 border-emerald-500/35 text-emerald-400'
+                  : 'bg-rose-500/12 border-rose-500/35 text-rose-400'
+              }`}
+            >
+              {serverStatus.ok ? <CheckCircle2 className="w-4 h-4 shrink-0" /> : <AlertCircle className="w-4 h-4 shrink-0" />}
+              <span>{serverStatus.text}</span>
+            </div>
+          )}
+
+          <div className="flex flex-wrap items-center justify-end gap-2.5 pt-1">
+            <button type="button" disabled={testingServer} onClick={testServerConnection} className="btn-secondary">
+              {testingServer ? 'Testing...' : 'Test Connection'}
+            </button>
+            <button type="button" onClick={saveServerUrl} className="btn-primary">
+              Save URL
+            </button>
+          </div>
+        </div>
+      </Modal>
     </div>
   );
 }
