@@ -8,6 +8,7 @@
 backend/target/
 *.class
 *.jar
+!mobile/android/gradle/wrapper/gradle-wrapper.jar
 *.war
 *.log
 
